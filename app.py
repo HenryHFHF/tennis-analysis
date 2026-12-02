@@ -918,24 +918,68 @@ def spielerprofil_anzeigen(ziel_user_id):
             m6.metric("Doppel", doppel)
 
             if matches:
-                st.markdown("**Letzte Matches**")
+                st.markdown("**🕒 Letzte Matches**")
+
+                # Alle Matches nach Datum sortieren; Einträge ohne gültiges
+                # Datum bleiben am Ende der Liste erhalten.
                 sortierte_matches = sorted(
                     matches,
-                    key=lambda m: str(m.get("datum") or ""),
+                    key=lambda m: (
+                        pd.to_datetime(m.get("datum"), errors="coerce")
+                        if pd.notna(pd.to_datetime(m.get("datum"), errors="coerce"))
+                        else pd.Timestamp.min
+                    ),
                     reverse=True
                 )
-                for match in sortierte_matches[:5]:
-                    datum = match.get("datum") or "Ohne Datum"
+
+                def match_anzeigen(match, nummer):
+                    datum_roh = match.get("datum") or ""
+                    datum_dt = pd.to_datetime(datum_roh, errors="coerce")
+                    datum_text = (
+                        datum_dt.strftime("%d.%m.%Y")
+                        if pd.notna(datum_dt)
+                        else "Ohne Datum"
+                    )
                     art = match.get("art") or "Einzel"
                     ausgang = match.get("ausgang") or "Nicht gewertet"
+                    symbol = (
+                        "🏆" if ausgang == "Gewonnen"
+                        else "❌" if ausgang == "Verloren"
+                        else "🎾"
+                    )
+
+                    gegner = match.get("gegner") or "Unbekannter Gegner"
+                    if art == "Doppel":
+                        gegner2 = match.get("gegner2") or ""
+                        gegner_text = gegner + (f" und {gegner2}" if gegner2 else "")
+                        partner = match.get("partner") or ""
+                    else:
+                        gegner_text = gegner
+                        partner = ""
+
+                    ergebnis = match.get("ergebnis") or "Kein Ergebnis eingetragen"
                     turnier = match.get("turnier") or ""
-                    gegner = match.get("gegner") or ""
-                    beschreibung = f"**{datum}** · {art} · {ausgang}"
-                    if gegner:
-                        beschreibung += f" · Gegner: {gegner}"
-                    if turnier:
-                        beschreibung += f" · {turnier}"
-                    st.markdown(beschreibung)
+                    details = f"{symbol} **{datum_text}** · {art} · **{ausgang}**"
+                    details += f"\\nGegner: {gegner_text}"
+                    if partner:
+                        details += f"\\nPartner: {partner}"
+                    details += f"\\nErgebnis: {ergebnis}"
+                    if turnier and turnier.lower() not in ("kein turnier", "-"):
+                        details += f"\\nTurnier: {turnier}"
+
+                    with st.container(border=True):
+                        st.markdown(details)
+
+                for nummer, match in enumerate(sortierte_matches[:5], start=1):
+                    match_anzeigen(match, nummer)
+
+                if len(sortierte_matches) > 5:
+                    with st.expander(
+                        f"📚 Gesamte Matchhistorie anzeigen ({len(sortierte_matches)} Matches)"
+                    ):
+                        for nummer, match in enumerate(sortierte_matches, start=1):
+                            st.caption(f"Match {nummer} von {len(sortierte_matches)}")
+                            match_anzeigen(match, nummer)
             else:
                 st.info("Für diesen Spieler sind noch keine Matches gespeichert.")
     else:
