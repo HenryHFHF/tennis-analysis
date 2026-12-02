@@ -851,6 +851,17 @@ def spielerprofil_anzeigen(ziel_user_id):
     st.title(f"🎾 {name}")
     st.caption("Spielerprofil")
 
+    # Nur der konfigurierte Administrator sieht diese Schaltfläche.
+    # Sie steht direkt oben und funktioniert auch beim eigenen Profil.
+    if ist_admin:
+        if st.button(
+            "✏️ Profil bearbeiten",
+            key=f"profil_bearbeiten_{ziel_user_id}",
+            use_container_width=True
+        ):
+            st.session_state["profil_bearbeiten_aktiv"] = True
+            st.rerun()
+
     # Profilbild nur anzeigen, wenn ein Bild hinterlegt ist.
     avatar_url = avatar_signierte_url(str(ziel_user_id), profil.get("avatar_url"))
     if avatar_url:
@@ -931,11 +942,6 @@ def spielerprofil_anzeigen(ziel_user_id):
         st.info("Dieser Spieler hat seine Statistiken noch nicht öffentlich freigegeben.")
 
     st.divider()
-
-    if ist_admin and not ist_eigenes_profil:
-        if st.button("✏️ Spielerprofil bearbeiten", key=f"profil_bearbeiten_{ziel_user_id}"):
-            st.session_state["profil_bearbeiten_aktiv"] = True
-            st.rerun()
 
     if st.button("⬅️ Zurück zur Spielersuche", key=f"profil_zurueck_{ziel_user_id}"):
         st.session_state["profil_seite_aktiv"] = False
