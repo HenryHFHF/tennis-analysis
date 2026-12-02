@@ -1177,7 +1177,8 @@ def daten_laden():
         "termine": [],
         "video_url": "",
         "tagebuch": [],
-        "gegner_notizen": {}
+        "gegner_notizen": {},
+        "trainingstipps": {}
     }
 
     user = st.session_state.get("supabase_user")
@@ -3314,7 +3315,11 @@ elif bereich == "📈 Verbesserung & Training":
     # TRAININGSTIPPS
     # ---------------------------------
 
-    st.subheader("🎾 Trainingstipps")
+    st.subheader("🎾 Meine Trainingstipps")
+    st.caption(
+        "Trage zu jedem Bereich deine eigenen Tipps ein. "
+        "Deine Einträge werden in deinem persönlichen Konto gespeichert."
+    )
 
     trainingsbereiche = {
         "Aufschlag": "Achte auf einen gleichmäßigen Ballwurf und einen kontrollierten Bewegungsablauf.",
@@ -3325,10 +3330,38 @@ elif bereich == "📈 Verbesserung & Training":
         "Mentales Training": "Setze dir kleine Ziele und konzentriere dich auf den nächsten Punkt."
     }
 
-    for thema, tipp in trainingsbereiche.items():
+    eigene_trainingstipps = daten.setdefault("trainingstipps", {})
+
+    for thema, standard_tipp in trainingsbereiche.items():
+        # Streamlit widget keys must be stable and unique for each category.
+        thema_key = (
+            thema.lower()
+            .replace("ä", "ae")
+            .replace("ö", "oe")
+            .replace("ü", "ue")
+            .replace(" ", "_")
+        )
+        widget_key = f"trainingstipp_text_{thema_key}"
 
         with st.expander(thema):
-            st.write(tipp)
+            gespeicherter_tipp = eigene_trainingstipps.get(thema, standard_tipp)
+
+            eigener_tipp = st.text_area(
+                "Dein persönlicher Trainingstipp",
+                value=gespeicherter_tipp,
+                height=120,
+                key=widget_key,
+                placeholder="Schreibe hier deinen eigenen Tipp ..."
+            )
+
+            if st.button(
+                "💾 Tipp speichern",
+                key=f"trainingstipp_speichern_{thema_key}",
+                use_container_width=True
+            ):
+                eigene_trainingstipps[thema] = eigener_tipp.strip()
+                daten_speichern()
+                st.success(f"Dein Tipp für „{thema}“ wurde gespeichert.")
 
     st.divider()
 
