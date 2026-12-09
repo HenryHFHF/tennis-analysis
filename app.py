@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 # =================================
 
 st.set_page_config(
-    page_title="Tennis Analysis",
+    page_title="CourtPro",
     page_icon="🎾",
     layout="wide"
 )
@@ -1360,8 +1360,8 @@ with st.container(key="top_header"):
 
         with col_titel:
             st.markdown(
-                "<h1 class='brand-title'>H.F. Tennis Analysis</h1>"
-                "<p class='brand-subtitle'>Dein persönliches Tennis-Portal.</p>",
+                "<h1 class='brand-title'>CourtPro</h1>"
+"<p class='brand-subtitle'>Tennisanalyse. Training. Performance.</p>",
                 unsafe_allow_html=True
             )
 
@@ -1707,10 +1707,10 @@ if bereich == "🏠 Startseite":
         box-shadow: 0 10px 28px rgba(0,0,0,0.18);
     ">
         <h1 style="font-size: 42px; color: #ffffff !important; margin-bottom: 10px;">
-            Willkommen bei H.F. Tennis Analysis
+            Willkommen bei CourtPro
         </h1>
         <p style="font-size: 20px; color: #ffffff !important; margin-bottom: 8px;">
-            Dein persönliches Tennis-Portal.
+            Deine Tennisplattform für Analyse, Statistiken und Entwicklung.
         </p>
         <p style="font-size: 16px; color: #e1eee3 !important; max-width: 650px;">
             Analysiere deine Matches, verbessere dein Spiel
@@ -1796,7 +1796,7 @@ if bereich == "🏠 Startseite":
 
     st.divider()
 
-    st.caption("H.F. Tennis Analysis | Dein Tennis. Deine Entwicklung.")
+    st.caption("CourtPro | Dein Tennis. Deine Entwicklung.")
 
 
 
