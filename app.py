@@ -4034,5 +4034,5 @@ elif bereich == "🔎 Spielersuche":
 # =================================
 
 st.sidebar.divider()
-st.sidebar.caption("🎾 Tennis Analysis")
-st.sidebar.caption("Dein persönliches Tennis-Portal")
+st.sidebar.caption("🎾 CourtPro")
+st.sidebar.caption("Tennisanalyse & Performance")
