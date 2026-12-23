@@ -1634,6 +1634,7 @@ aktueller_user = st.session_state.get("supabase_user")
 
 if aktueller_user:
     navigationspunkte.append("🔎 Spielersuche")
+    navigationspunkte.append("🎥 Videoanalyse")
     # Die Besaitungsliste ist ausschließlich für das konfigurierte CourtPro-Admin-Konto sichtbar.
     if ist_app_admin():
         navigationspunkte.append("🎾 Meine Besaitungen")
@@ -4147,7 +4148,120 @@ elif bereich == "👤 Mein Spielerprofil":
 
 
 # =================================
-# 12. SPIELERSUCHE
+# 12. VIDEOANALYSE
+# =================================
+
+elif bereich == "🎥 Videoanalyse":
+
+    aktueller_user = st.session_state.get("supabase_user")
+
+    if not aktueller_user:
+        st.warning("Bitte melde dich zuerst an.")
+        st.stop()
+
+    st.header("🎥 Videoanalyse")
+    st.caption(
+        "Dein persönlicher Videobereich. Deine Aufnahmen werden in deinem "
+        "eigenen, privaten CourtPro-Ordner gespeichert."
+    )
+
+    st.info(
+        "Dies ist die erste kostenlose Ausbaustufe: Videos hochladen, ansehen "
+        "und verwalten. Eine automatische KI-Analyse ist noch nicht angeschlossen."
+    )
+
+    video_client = supabase_verbindung(
+        st.session_state.get("supabase_token")
+    )
+    video_user_id = str(aktueller_user.id)
+    video_bucket = "player-videos"
+
+    st.subheader("➕ Eigenes Tennisvideo hochladen")
+    video_upload = st.file_uploader(
+        "Video auswählen",
+        type=["mp4", "mov", "webm"],
+        accept_multiple_files=False,
+        key="courtpro_video_upload"
+    )
+
+    if video_upload is not None:
+        video_bytes = video_upload.getvalue()
+        video_mime = video_upload.type or "application/octet-stream"
+
+        if len(video_bytes) > 50 * 1024 * 1024:
+            st.error("Das Video ist größer als 50 MB. Bitte wähle eine kleinere Datei.")
+        elif video_mime not in ["video/mp4", "video/quicktime", "video/webm"]:
+            st.error("Dieses Videoformat wird derzeit nicht unterstützt.")
+        else:
+            if st.button("⬆️ Video sicher hochladen", key="courtpro_video_upload_button"):
+                try:
+                    suffix = Path(video_upload.name).suffix.lower()
+                    video_path = f"{video_user_id}/{uuid.uuid4().hex}{suffix}"
+                    video_client.storage.from_(video_bucket).upload(
+                        video_path,
+                        video_bytes,
+                        {"content-type": video_mime, "upsert": "false"}
+                    )
+                    st.success("Dein Video wurde sicher hochgeladen!")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Upload fehlgeschlagen: {e}")
+
+    st.divider()
+    st.subheader("📁 Meine Videos")
+
+    try:
+        video_liste = video_client.storage.from_(video_bucket).list(video_user_id)
+
+        if not video_liste:
+            st.info("Du hast noch keine Videos hochgeladen.")
+        else:
+            for video_objekt in video_liste:
+                video_name = video_objekt.get("name", "")
+                if not video_name:
+                    continue
+
+                video_path = f"{video_user_id}/{video_name}"
+                video_col1, video_col2 = st.columns([3, 1])
+
+                with video_col1:
+                    st.write(f"🎾 {video_name}")
+                    try:
+                        video_url_antwort = (
+                            video_client.storage.from_(video_bucket)
+                            .create_signed_url(video_path, 3600)
+                        )
+                        video_signed_url = (
+                            video_url_antwort.get("signedURL")
+                            or video_url_antwort.get("signedUrl")
+                        )
+                        if video_signed_url:
+                            st.video(video_signed_url)
+                        else:
+                            st.warning("Für dieses Video konnte kein sicherer Link erstellt werden.")
+                    except Exception as e:
+                        st.warning(f"Video konnte nicht geöffnet werden: {e}")
+
+                with video_col2:
+                    if st.button(
+                        "🗑️ Löschen",
+                        key=f"courtpro_video_delete_{video_name}"
+                    ):
+                        try:
+                            video_client.storage.from_(video_bucket).remove([video_path])
+                            st.success("Video gelöscht.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Video konnte nicht gelöscht werden: {e}")
+
+                st.divider()
+
+    except Exception as e:
+        st.error(f"Deine Videoliste konnte nicht geladen werden: {e}")
+
+
+# =================================
+# 13. SPIELERSUCHE
 # =================================
 
 elif bereich == "🔎 Spielersuche":
