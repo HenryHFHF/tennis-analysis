@@ -2,5 +2,3 @@ streamlit
 pandas
 matplotlib
 supabase
-mediapipe==0.10.21
-numpy<2
