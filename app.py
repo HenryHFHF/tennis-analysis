@@ -1178,7 +1178,8 @@ def daten_laden():
         "video_url": "",
         "tagebuch": [],
         "gegner_notizen": {},
-        "trainingstipps": {}
+        "trainingstipps": {},
+        "besaitungen": []
     }
 
     user = st.session_state.get("supabase_user")
@@ -1633,6 +1634,9 @@ aktueller_user = st.session_state.get("supabase_user")
 
 if aktueller_user:
     navigationspunkte.append("🔎 Spielersuche")
+    # Die Besaitungsliste ist ausschließlich für das konfigurierte CourtPro-Admin-Konto sichtbar.
+    if ist_app_admin():
+        navigationspunkte.append("🎾 Meine Besaitungen")
 else:
     st.session_state["profil_seite_aktiv"] = False
 
@@ -3304,7 +3308,240 @@ elif bereich == "🏆 Turniere & Statistiken":
 
 
 # =================================
-# 8. VERBESSERUNG UND TRAINING
+# 8. MEINE BESAITUNGEN
+# =================================
+
+elif bereich == "🎾 Meine Besaitungen":
+
+    # Zusätzliche serverseitige Kontoprüfung: Nur das konfigurierte eigene Konto darf zugreifen.
+    if not ist_app_admin():
+        st.error("Dieser Bereich ist nur für das persönliche CourtPro-Konto freigeschaltet.")
+        st.stop()
+
+    st.header("🎾 Meine Besaitungen")
+    st.caption(
+        "Deine persönliche Besaitungsübersicht. Einträge werden in deinem "
+        "angemeldeten CourtPro-Konto gespeichert."
+    )
+
+    besaitungen = daten.setdefault("besaitungen", [])
+
+    # ---------------------------------
+    # NEUE BESAITUNG
+    # ---------------------------------
+
+    st.subheader("➕ Neue Besaitung eintragen")
+
+    with st.form("besaitung_neu_formular", clear_on_submit=True):
+
+        neues_datum = st.date_input("Datum", value=date.today(), key="besaitung_neu_datum")
+        neuer_besitzer = st.text_input("Besitzer des Schlägers", key="besaitung_neu_besitzer")
+        neues_modell = st.text_input("Schlägermodell", key="besaitung_neu_modell")
+        neuer_besaiter = st.text_input("Besaiter", key="besaitung_neu_besaiter")
+
+        col1, col2 = st.columns(2)
+        with col1:
+            neue_laengssaite = st.text_input("Längssaite", key="besaitung_neu_laengssaite")
+            neue_laengshaerte = st.number_input(
+                "Längshärte (kg)", min_value=0.0, max_value=40.0,
+                value=23.0, step=0.5, key="besaitung_neu_laengshaerte"
+            )
+        with col2:
+            neue_quersaite = st.text_input("Quersaite", key="besaitung_neu_quersaite")
+            neue_querhaerte = st.number_input(
+                "Querhärte (kg)", min_value=0.0, max_value=40.0,
+                value=22.0, step=0.5, key="besaitung_neu_querhaerte"
+            )
+
+        col3, col4 = st.columns(2)
+        with col3:
+            neue_maschine = st.text_input("Besaitungsmaschine", key="besaitung_neu_maschine")
+            neues_muster = st.text_input("Besaitungsmuster (z. B. 16×19)", key="besaitung_neu_muster")
+        with col4:
+            neue_haltbarkeit = st.text_input("Haltbarkeit", key="besaitung_neu_haltbarkeit")
+
+        neue_bemerkungen = st.text_area("Bemerkungen", key="besaitung_neu_bemerkungen")
+
+        neue_besaitung_absenden = st.form_submit_button(
+            "💾 Besaitung speichern",
+            use_container_width=True
+        )
+
+        if neue_besaitung_absenden:
+            if not neuer_besitzer.strip() and not neues_modell.strip():
+                st.warning("Bitte mindestens den Besitzer oder das Schlägermodell eintragen.")
+            else:
+                besaitungen.append({
+                    "_id": str(uuid.uuid4()),
+                    "datum": neues_datum.isoformat(),
+                    "besitzer": neuer_besitzer.strip(),
+                    "schlaegermodell": neues_modell.strip(),
+                    "besaiter": neuer_besaiter.strip(),
+                    "laengssaite": neue_laengssaite.strip(),
+                    "quersaite": neue_quersaite.strip(),
+                    "laengshaerte": float(neue_laengshaerte),
+                    "querhaerte": float(neue_querhaerte),
+                    "maschine": neue_maschine.strip(),
+                    "muster": neues_muster.strip(),
+                    "haltbarkeit": neue_haltbarkeit.strip(),
+                    "bemerkungen": neue_bemerkungen.strip()
+                })
+                daten_speichern()
+                st.success("Besaitung wurde gespeichert!")
+                st.rerun()
+
+    st.divider()
+
+    # ---------------------------------
+    # GESPEICHERTE BESAITUNGEN
+    # ---------------------------------
+
+    st.subheader("📋 Gespeicherte Besaitungen")
+
+    if not besaitungen:
+        st.info("Du hast noch keine Besaitungen eingetragen.")
+    else:
+        sortierte_besaitungen = sorted(
+            besaitungen,
+            key=lambda eintrag: str(eintrag.get("datum", "")),
+            reverse=True
+        )
+
+        for eintrag in sortierte_besaitungen:
+            eintrag_id = str(eintrag.get("_id") or "")
+            with st.container(border=True):
+                st.markdown(
+                    f"### {eintrag.get('schlaegermodell') or 'Schläger ohne Modell'}"
+                )
+                st.write(
+                    f"**Datum:** {eintrag.get('datum', '')}  ·  "
+                    f"**Besitzer:** {eintrag.get('besitzer', '')}"
+                )
+                st.write(
+                    f"**Besaiter:** {eintrag.get('besaiter', '')}  ·  "
+                    f"**Muster:** {eintrag.get('muster', '')}"
+                )
+                st.write(
+                    f"**Längssaite:** {eintrag.get('laengssaite', '')} "
+                    f"({eintrag.get('laengshaerte', '')} kg)  ·  "
+                    f"**Quersaite:** {eintrag.get('quersaite', '')} "
+                    f"({eintrag.get('querhaerte', '')} kg)"
+                )
+                st.write(
+                    f"**Maschine:** {eintrag.get('maschine', '')}  ·  "
+                    f"**Haltbarkeit:** {eintrag.get('haltbarkeit', '')}"
+                )
+                if eintrag.get("bemerkungen"):
+                    st.caption(f"Bemerkungen: {eintrag.get('bemerkungen')}")
+
+                with st.expander("✏️ Besaitung bearbeiten"):
+                    try:
+                        edit_datum_standard = date.fromisoformat(
+                            str(eintrag.get("datum") or date.today().isoformat())
+                        )
+                    except ValueError:
+                        edit_datum_standard = date.today()
+
+                    with st.form(f"besaitung_edit_form_{eintrag_id}"):
+                        edit_datum = st.date_input(
+                            "Datum", value=edit_datum_standard,
+                            key=f"besaitung_edit_datum_{eintrag_id}"
+                        )
+                        edit_besitzer = st.text_input(
+                            "Besitzer des Schlägers", value=eintrag.get("besitzer", ""),
+                            key=f"besaitung_edit_besitzer_{eintrag_id}"
+                        )
+                        edit_modell = st.text_input(
+                            "Schlägermodell", value=eintrag.get("schlaegermodell", ""),
+                            key=f"besaitung_edit_modell_{eintrag_id}"
+                        )
+                        edit_besaiter = st.text_input(
+                            "Besaiter", value=eintrag.get("besaiter", ""),
+                            key=f"besaitung_edit_besaiter_{eintrag_id}"
+                        )
+
+                        edit_col1, edit_col2 = st.columns(2)
+                        with edit_col1:
+                            edit_laengssaite = st.text_input(
+                                "Längssaite", value=eintrag.get("laengssaite", ""),
+                                key=f"besaitung_edit_laengssaite_{eintrag_id}"
+                            )
+                            edit_laengshaerte = st.number_input(
+                                "Längshärte (kg)", min_value=0.0, max_value=40.0,
+                                value=float(eintrag.get("laengshaerte") or 23.0),
+                                step=0.5, key=f"besaitung_edit_laengshaerte_{eintrag_id}"
+                            )
+                        with edit_col2:
+                            edit_quersaite = st.text_input(
+                                "Quersaite", value=eintrag.get("quersaite", ""),
+                                key=f"besaitung_edit_quersaite_{eintrag_id}"
+                            )
+                            edit_querhaerte = st.number_input(
+                                "Querhärte (kg)", min_value=0.0, max_value=40.0,
+                                value=float(eintrag.get("querhaerte") or 22.0),
+                                step=0.5, key=f"besaitung_edit_querhaerte_{eintrag_id}"
+                            )
+
+                        edit_col3, edit_col4 = st.columns(2)
+                        with edit_col3:
+                            edit_maschine = st.text_input(
+                                "Besaitungsmaschine", value=eintrag.get("maschine", ""),
+                                key=f"besaitung_edit_maschine_{eintrag_id}"
+                            )
+                            edit_muster = st.text_input(
+                                "Besaitungsmuster", value=eintrag.get("muster", ""),
+                                key=f"besaitung_edit_muster_{eintrag_id}"
+                            )
+                        with edit_col4:
+                            edit_haltbarkeit = st.text_input(
+                                "Haltbarkeit", value=eintrag.get("haltbarkeit", ""),
+                                key=f"besaitung_edit_haltbarkeit_{eintrag_id}"
+                            )
+
+                        edit_bemerkungen = st.text_area(
+                            "Bemerkungen", value=eintrag.get("bemerkungen", ""),
+                            key=f"besaitung_edit_bemerkungen_{eintrag_id}"
+                        )
+
+                        edit_absenden = st.form_submit_button(
+                            "💾 Änderungen speichern",
+                            use_container_width=True
+                        )
+
+                        if edit_absenden:
+                            eintrag.update({
+                                "datum": edit_datum.isoformat(),
+                                "besitzer": edit_besitzer.strip(),
+                                "schlaegermodell": edit_modell.strip(),
+                                "besaiter": edit_besaiter.strip(),
+                                "laengssaite": edit_laengssaite.strip(),
+                                "quersaite": edit_quersaite.strip(),
+                                "laengshaerte": float(edit_laengshaerte),
+                                "querhaerte": float(edit_querhaerte),
+                                "maschine": edit_maschine.strip(),
+                                "muster": edit_muster.strip(),
+                                "haltbarkeit": edit_haltbarkeit.strip(),
+                                "bemerkungen": edit_bemerkungen.strip()
+                            })
+                            daten_speichern()
+                            st.success("Besaitung wurde aktualisiert!")
+                            st.rerun()
+
+                if st.button(
+                    "🗑️ Besaitung löschen",
+                    key=f"besaitung_loeschen_{eintrag_id}"
+                ):
+                    daten["besaitungen"] = [
+                        vorhanden for vorhanden in daten["besaitungen"]
+                        if str(vorhanden.get("_id") or "") != eintrag_id
+                    ]
+                    daten_speichern()
+                    st.success("Besaitung wurde gelöscht.")
+                    st.rerun()
+
+
+# =================================
+# 9. VERBESSERUNG UND TRAINING
 # =================================
 
 elif bereich == "📈 Verbesserung & Training":
