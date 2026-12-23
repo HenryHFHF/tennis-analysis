@@ -4193,19 +4193,72 @@ elif bereich == "🎥 Videoanalyse":
         elif video_mime not in ["video/mp4", "video/quicktime", "video/webm"]:
             st.error("Dieses Videoformat wird derzeit nicht unterstützt.")
         else:
-            if st.button("⬆️ Video sicher hochladen", key="courtpro_video_upload_button"):
+            upload_col, analyse_col = st.columns(2)
+            with upload_col:
+                if st.button("⬆️ Video sicher hochladen", key="courtpro_video_upload_button", use_container_width=True):
+                    try:
+                        suffix = Path(video_upload.name).suffix.lower()
+                        video_path = f"{video_user_id}/{uuid.uuid4().hex}{suffix}"
+                        video_client.storage.from_(video_bucket).upload(
+                            video_path,
+                            video_bytes,
+                            {"content-type": video_mime, "upsert": "false"}
+                        )
+                        st.success("Dein Video wurde sicher hochgeladen!")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Upload fehlgeschlagen: {e}")
+
+            with analyse_col:
+                analyse_starten = st.button(
+                    "🤖 Mit CourtPro AI analysieren",
+                    key="courtpro_ai_serve_analyse",
+                    use_container_width=True
+                )
+
+            if analyse_starten:
+                st.info(
+                    "CourtPro AI untersucht zunächst die Körperbewegung und zeichnet "
+                    "erkannte Gelenkpunkte ein. Die erste Version verarbeitet bis zu "
+                    "30 Sekunden und gibt noch keine abschließende Technikbewertung."
+                )
+                fortschritt = st.progress(0, text="CourtPro AI wird gestartet ...")
                 try:
-                    suffix = Path(video_upload.name).suffix.lower()
-                    video_path = f"{video_user_id}/{uuid.uuid4().hex}{suffix}"
-                    video_client.storage.from_(video_bucket).upload(
-                        video_path,
-                        video_bytes,
-                        {"content-type": video_mime, "upsert": "false"}
+                    from courtpro_ai import analysiere_video
+
+                    fortschritt.progress(15, text="Video wird vorbereitet ...")
+                    analyse_ergebnis = analysiere_video(video_bytes, max_sekunden=30)
+                    fortschritt.progress(100, text="Bewegungsanalyse abgeschlossen.")
+                    st.success("Die erste CourtPro-AI-Bewegungsanalyse ist fertig.")
+
+                    kennzahl1, kennzahl2, kennzahl3 = st.columns(3)
+                    kennzahl1.metric("Analysierte Dauer", f"{analyse_ergebnis['dauer']:.1f} s")
+                    kennzahl2.metric("Spieler erkannt", f"{analyse_ergebnis['erkennungsquote']:.0f} % der Frames")
+                    kennzahl3.metric("Landmark-Sichtbarkeit", f"{analyse_ergebnis['sichtbarkeit']:.0f} %")
+
+                    st.subheader("🎾 Dein Video mit Bewegungsgerüst")
+                    st.video(analyse_ergebnis["video"], format="video/mp4")
+                    st.caption(
+                        "Das Skelett-Overlay zeigt erkannte Körperpunkte. Die Erkennungsquote "
+                        "ist keine Techniknote. Je nach Kamerawinkel, Beleuchtung und "
+                        "Verdeckung können Punkte fehlen."
                     )
-                    st.success("Dein Video wurde sicher hochgeladen!")
-                    st.rerun()
+                    if analyse_ergebnis["erkennungsquote"] < 60:
+                        st.warning(
+                            "Der Körper wurde in vielen Bildern nicht zuverlässig erkannt. "
+                            "Versuche es mit besserer Beleuchtung und möglichst vollständig "
+                            "sichtbarem Spieler. Auch andere Kameraperspektiven können "
+                            "funktionieren, liefern aber nicht immer gleich viele Messpunkte."
+                        )
+                except ImportError:
+                    st.error(
+                        "Die CourtPro-AI-Bibliotheken sind noch nicht verfügbar. "
+                        "Bitte prüfe die Installation in requirements.txt und starte die App neu."
+                    )
                 except Exception as e:
-                    st.error(f"Upload fehlgeschlagen: {e}")
+                    st.error(f"Die Videoanalyse konnte nicht abgeschlossen werden: {e}")
+                finally:
+                    fortschritt.empty()
 
     st.divider()
     st.subheader("📁 Meine Videos")
