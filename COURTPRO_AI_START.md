@@ -8,7 +8,8 @@ CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren M
 - `courtpro_ai/serve_analysis.py`: Datenstruktur für Messwerte, 2D-Winkelberechnung und vorsichtige Beobachtungsausgabe.
 - `courtpro_ai/serve_rules.py`: kriteriumsbasierte Hinweise mit Konfidenzprüfung. Es gibt absichtlich keine erfundenen Idealwerte oder pauschale Techniknote.
 - `courtpro_ai/pose_adapter.py`: wandelt die üblichen 33 Pose-Landmarks in vorsichtige linke/rechte 2D-Ellbogenwinkel um.
-- `courtpro_ai/video_pose_runner.py`: optionale lokale Videoverarbeitung mit MediaPipe Pose Landmarker und OpenCV; begrenzt die Zahl der verarbeiteten Frames.
+- `courtpro_ai/video_pose_runner.py`: optionale lokale Videoverarbeitung mit MediaPipe Pose Landmarker und OpenCV; ordnet Frames über eine erste Heuristik groben Aufschlagphasen zu.
+- `courtpro_ai/serve_comparison.py`: vergleicht Messwerte zweier Aufschlagvideos nach gleicher Phase und Messgröße, ohne pauschale Techniknote.
 - `courtpro_ai/serve_phase_detector.py`: erste heuristische zeitliche Groberkennung von Vorbereitung, Ausholbewegung, Schlagphase und Ausschwung anhand der vertikalen Handgelenkposition relativ zur Schulter. Kein Ballkontakt- oder Schlägertracking.
 - `tests/`: Tests für Kriterienlogik, Pose-Adapter und Frame-Auswahl.
 
@@ -16,7 +17,7 @@ CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren M
 
 - Die Streamlit-Oberfläche zum Hochladen eines Videos ist noch nicht eingebaut.
 - MediaPipe, OpenCV und die passende lokale `.task`-Modelldatei müssen für einen echten Video-Test noch eingerichtet werden.
-- Es gibt eine erste heuristische Groberkennung der Aufschlagphasen. Sie ist noch nicht mit echten Tennisvideos validiert und darf nicht als zuverlässige Technikdiagnose verstanden werden.
+- Die Phasenerkennung und der Videovergleich sind erste Heuristiken. Sie sind noch nicht mit echten Tennisvideos validiert und dürfen nicht als zuverlässige Technikdiagnose verstanden werden.
 - Die Messung betrachtet aktuell nur 2D-Ellbogenwinkel. Sie ist keine vollständige biomechanische Analyse und kein Beweis für einen Technikfehler.
 - Es wurde noch nichts in den Hauptbranch übernommen.
 
@@ -24,7 +25,7 @@ CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren M
 
 1. MediaPipe-Modell und optionale Laufzeitabhängigkeiten kontrolliert einrichten.
 2. Einen kurzen Testclip lokal verarbeiten und Erkennung/Qualität prüfen.
-3. Die heuristische Phasenerkennung mit kontrollierten Beispielvideos prüfen und verbessern; Messwerte anschließend den Phasen zuordnen.
+3. Die Phasenerkennung und den Vergleich mit kontrollierten Beispielvideos prüfen und verbessern.
 4. Fachlich geprüfte Tennis-Hinweise ergänzen.
 5. Video-Markierungen und Erklärungen entwickeln.
 6. Erst nach Tests kontrolliert in CourtPro integrieren.
