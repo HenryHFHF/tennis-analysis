@@ -6,6 +6,7 @@ from .serve_analysis import (
     analyze_serve_observations,
 )
 from .serve_rules import ServeCriterion, evaluate_serve_observations
+from .pose_adapter import observations_from_pose_landmarks
 
 __all__ = [
     "ServeObservation",
@@ -13,4 +14,5 @@ __all__ = [
     "analyze_serve_observations",
     "ServeCriterion",
     "evaluate_serve_observations",
+    "observations_from_pose_landmarks",
 ]
