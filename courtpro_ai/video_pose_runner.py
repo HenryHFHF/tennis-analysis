@@ -1,8 +1,4 @@
-"""Optionale Videoanbindung für MediaPipe Pose Landmarker.
-
-Die Abhängigkeiten werden erst beim Aufruf importiert. Dadurch bleibt die
-restliche CourtPro-AI-Grundlage auch ohne OpenCV/MediaPipe nutzbar.
-"""
+"""Optionale Videoanbindung für MediaPipe Pose Landmarker."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +6,7 @@ from typing import List
 
 from .serve_analysis import ServeObservation
 from .pose_adapter import observations_from_pose_landmarks
+from .serve_phase_detector import ServePhaseFrame, classify_serve_phases
 
 
 @dataclass(frozen=True)
@@ -17,17 +14,18 @@ class VideoFrameAnalysis:
     frame_index: int
     timestamp_ms: int
     observations: List[ServeObservation]
+    phase: str = "nicht_beurteilbar"
+    phase_confidence: float = 0.0
+    phase_explanation: str = ""
 
 
 def sample_frame_indices(total_frames: int, frame_step: int, max_frames: int):
-    """Liefert begrenzte, gleichmäßig verteilte Frame-Indizes."""
     if total_frames < 0:
         raise ValueError("total_frames darf nicht negativ sein")
     if frame_step < 1:
         raise ValueError("frame_step muss mindestens 1 sein")
     if max_frames < 1:
         raise ValueError("max_frames muss mindestens 1 sein")
-
     return list(range(0, total_frames, frame_step))[:max_frames]
 
 
@@ -37,17 +35,20 @@ def analyze_video_file(
     frame_step: int = 5,
     max_frames: int = 300,
     min_visibility: float = 0.35,
+    arm_side: str = "right",
 ) -> List[VideoFrameAnalysis]:
-    """Analysiert begrenzt Videoframes und gibt reine Messbeobachtungen zurück.
+    """Analysiert ein lokales Video und ordnet Frames grobe Aufschlagphasen zu.
 
-    Benötigt optional installierte Pakete 'opencv-python-headless' und
-    'mediapipe' sowie eine lokal vorhandene MediaPipe .task Modelldatei.
-    Es werden keine Videos hochgeladen oder an externe Dienste gesendet.
+    arm_side ist der Schlagarm aus Sicht des Spielers: 'left' oder 'right'.
+    Die Phasenerkennung ist heuristisch und noch nicht mit echten Aufschlägen
+    validiert. Es wird kein Ballkontakt erkannt.
     """
     if frame_step < 1 or max_frames < 1:
         raise ValueError("frame_step und max_frames müssen positiv sein")
     if not 0.0 <= min_visibility <= 1.0:
         raise ValueError("min_visibility muss zwischen 0 und 1 liegen")
+    if arm_side not in ("left", "right"):
+        raise ValueError("arm_side muss 'left' oder 'right' sein")
 
     video_file = Path(video_path)
     model_file = Path(model_asset_path)
@@ -61,8 +62,7 @@ def analyze_video_file(
         import mediapipe as mp
     except ImportError as exc:
         raise RuntimeError(
-            "Für die Videoanalyse werden OpenCV und MediaPipe benötigt. "
-            "Installiere die optionalen CourtPro-AI-Abhängigkeiten."
+            "Für die Videoanalyse werden OpenCV und MediaPipe benötigt."
         ) from exc
 
     capture = cv2.VideoCapture(str(video_file))
@@ -80,10 +80,14 @@ def analyze_video_file(
         num_poses=1,
     )
 
-    analyses = []
+    raw_frames = []
+    phase_frames = []
     frame_index = 0
     processed_frames = 0
     last_timestamp_ms = -1
+    shoulder_index, wrist_index = (
+        (11, 15) if arm_side == "left" else (12, 16)
+    )
 
     try:
         with mp.tasks.vision.PoseLandmarker.create_from_options(options) as landmarker:
@@ -91,7 +95,6 @@ def analyze_video_file(
                 success, frame = capture.read()
                 if not success:
                     break
-
                 if frame_index % frame_step == 0:
                     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     mp_image = mp.Image(
@@ -103,24 +106,62 @@ def analyze_video_file(
                     result = landmarker.detect_for_video(mp_image, timestamp_ms)
 
                     observations = []
+                    wrist_y = shoulder_y = None
+                    confidence = 0.0
                     if result.pose_landmarks:
+                        landmarks = result.pose_landmarks[0]
                         observations = observations_from_pose_landmarks(
-                            result.pose_landmarks[0],
-                            min_visibility=min_visibility,
+                            landmarks, min_visibility=min_visibility
                         )
+                        if len(landmarks) > max(shoulder_index, wrist_index):
+                            shoulder = landmarks[shoulder_index]
+                            wrist = landmarks[wrist_index]
+                            shoulder_visibility = getattr(shoulder, "visibility", 1.0)
+                            wrist_visibility = getattr(wrist, "visibility", 1.0)
+                            confidence = min(
+                                float(shoulder_visibility or 0.0),
+                                float(wrist_visibility or 0.0),
+                            )
+                            if confidence >= min_visibility:
+                                shoulder_y = float(shoulder.y)
+                                wrist_y = float(wrist.y)
 
-                    analyses.append(
-                        VideoFrameAnalysis(
-                            frame_index=frame_index,
+                    raw_frames.append((frame_index, timestamp_ms, observations))
+                    phase_frames.append(
+                        ServePhaseFrame(
                             timestamp_ms=timestamp_ms,
-                            observations=observations,
+                            wrist_y=wrist_y,
+                            shoulder_y=shoulder_y,
+                            confidence=confidence,
                         )
                     )
                     last_timestamp_ms = timestamp_ms
                     processed_frames += 1
-
                 frame_index += 1
     finally:
         capture.release()
 
+    labels = classify_serve_phases(phase_frames, min_visibility=min_visibility)
+    analyses = []
+    for (idx, timestamp, observations), label in zip(raw_frames, labels):
+        tagged = [
+            ServeObservation(
+                phase=label.phase,
+                metric=item.metric,
+                value=item.value,
+                unit=item.unit,
+                confidence=min(item.confidence, label.confidence),
+            )
+            for item in observations
+        ]
+        analyses.append(
+            VideoFrameAnalysis(
+                frame_index=idx,
+                timestamp_ms=timestamp,
+                observations=tagged,
+                phase=label.phase,
+                phase_confidence=label.confidence,
+                phase_explanation=label.explanation,
+            )
+        )
     return analyses
