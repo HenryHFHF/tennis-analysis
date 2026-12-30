@@ -4176,6 +4176,12 @@ elif bereich == "🎥 Videoanalyse":
     video_user_id = str(aktueller_user.id)
     video_bucket = "player-videos"
 
+    @st.dialog("🎥 Video ansehen", width="large")
+    def courtpro_video_dialog(video_quelle):
+        st.video(video_quelle, format="video/mp4")
+        if st.button("Schließen", key="courtpro_video_dialog_close"):
+            st.rerun()
+
     st.subheader("➕ Eigenes Tennisvideo hochladen")
     video_upload = st.file_uploader(
         "Video auswählen",
@@ -4272,12 +4278,6 @@ elif bereich == "🎥 Videoanalyse":
 
     st.divider()
     st.subheader("📁 Meine Videos")
-
-    @st.dialog("🎥 Video ansehen", width="large")
-    def courtpro_video_dialog(video_quelle):
-        st.video(video_quelle, format="video/mp4")
-        if st.button("Schließen", key="courtpro_video_dialog_close"):
-            st.rerun()
 
     try:
         video_liste = video_client.storage.from_(video_bucket).list(video_user_id)
