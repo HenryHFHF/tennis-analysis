@@ -7,6 +7,7 @@ from .serve_analysis import (
 )
 from .serve_rules import ServeCriterion, evaluate_serve_observations
 from .pose_adapter import observations_from_pose_landmarks
+from .video_pose_runner import VideoFrameAnalysis, analyze_video_file
 
 __all__ = [
     "ServeObservation",
@@ -15,4 +16,6 @@ __all__ = [
     "ServeCriterion",
     "evaluate_serve_observations",
     "observations_from_pose_landmarks",
+    "VideoFrameAnalysis",
+    "analyze_video_file",
 ]
