@@ -9,7 +9,7 @@ CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren M
 - `courtpro_ai/serve_rules.py`: kriteriumsbasierte Hinweise mit Konfidenzprüfung. Es gibt absichtlich keine erfundenen Idealwerte oder pauschale Techniknote.
 - `courtpro_ai/pose_adapter.py`: wandelt die üblichen 33 Pose-Landmarks in vorsichtige linke/rechte 2D-Ellbogenwinkel um.
 - `courtpro_ai/video_pose_runner.py`: optionale lokale Videoverarbeitung mit MediaPipe Pose Landmarker und OpenCV; ordnet Frames über eine erste Heuristik groben Aufschlagphasen zu.
-- `courtpro_ai/serve_comparison.py`: vergleicht Messwerte zweier Aufschlagvideos nach gleicher Phase und Messgröße, ohne pauschale Techniknote.
+- `courtpro_ai/serve_comparison.py`: vergleicht die Analyseergebnisse zweier Aufschlagvideos nach gleicher Phase und Messgröße, ohne pauschale Techniknote.
 - `courtpro_ai/serve_phase_detector.py`: erste heuristische zeitliche Groberkennung von Vorbereitung, Ausholbewegung, Schlagphase und Ausschwung anhand der vertikalen Handgelenkposition relativ zur Schulter. Kein Ballkontakt- oder Schlägertracking.
 - `tests/`: Tests für Kriterienlogik, Pose-Adapter und Frame-Auswahl.
 
