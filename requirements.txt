@@ -2,3 +2,6 @@ streamlit
 pandas
 matplotlib
 supabase
+# CourtPro AI: Körper-/Pose-Erkennung und Videoverarbeitung
+mediapipe==0.10.21
+numpy<2
