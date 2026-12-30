@@ -31,7 +31,9 @@ class PoseAdapterTests(unittest.TestCase):
         self.assertLess(left.confidence, 0.35)
 
     def test_missing_landmark_skips_that_side(self):
-        observations = observations_from_pose_landmarks(make_landmarks()[:15])
+        points = make_landmarks()
+        points[15] = None
+        observations = observations_from_pose_landmarks(points)
         self.assertEqual(len(observations), 1)
         self.assertEqual(observations[0].metric, "right_elbow_angle_2d")
 
