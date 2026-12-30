@@ -36,17 +36,15 @@ class ServeCriterion:
             raise ValueError("criterion_id darf nicht leer sein")
         if not self.phase.strip() or not self.metric.strip():
             raise ValueError("phase und metric dürfen nicht leer sein")
-        if self.lower_bound is None and self.upper_bound is None:
-            # Ein Kriterium ohne Grenzwert ist erlaubt und bleibt informativ.
-            return
+        if not 0.0 <= self.confidence_required <= 1.0:
+            raise ValueError("confidence_required muss zwischen 0 und 1 liegen")
         if (
             self.lower_bound is not None
             and self.upper_bound is not None
             and self.lower_bound > self.upper_bound
         ):
             raise ValueError("lower_bound darf nicht größer als upper_bound sein")
-        if not 0.0 <= self.confidence_required <= 1.0:
-            raise ValueError("confidence_required muss zwischen 0 und 1 liegen")
+        # Kriterien ohne Grenzwert sind erlaubt und bleiben informativ.
 
 
 def evaluate_serve_observations(
