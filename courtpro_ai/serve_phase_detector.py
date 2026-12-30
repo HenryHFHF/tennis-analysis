@@ -51,7 +51,7 @@ def classify_serve_phases(
     Ablauf:
     - Vorbereitung: vor dem erkannten Aufwärtsweg
     - Ausholbewegung: Handgelenk bewegt sich deutlich nach oben
-    - Beschleunigungsphase: Handgelenk bewegt sich nach dem höchsten Punkt abwärts
+    - Schlagphase: Bereich um den höchsten Punkt und die frühe Abwärtsbewegung
     - Ausschwung: nach dem Abwärtsweg unter Schulterhöhe
 
     Die Regeln hängen stark von Kamerawinkel und Armwahl ab. Ein einzelnes
@@ -140,7 +140,7 @@ def classify_serve_phases(
             phase, confidence = "ausholbewegung", frame.confidence * 0.65
             reason = "Handgelenk bewegt sich im Bild relativ zur Schulter nach oben."
         elif i < down_start:
-            phase, confidence = "beschleunigungsphase", frame.confidence * 0.55
+            phase, confidence = "schlagphase", frame.confidence * 0.55
             reason = "Bereich um den höchsten erkannten Handgelenkpunkt; Übergang unsicher."
         elif relative_y < 0:
             phase, confidence = "beschleunigungsphase", frame.confidence * 0.6
