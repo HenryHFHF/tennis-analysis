@@ -20,7 +20,7 @@ class ServePhaseDetectorTests(unittest.TestCase):
         labels = classify_serve_phases(frames)
         phases = {item.phase for item in labels}
         self.assertIn("ausholbewegung", phases)
-        self.assertIn("beschleunigungsphase", phases)
+        self.assertIn("schlagphase", phases)
         self.assertIn("ausschwung", phases)
 
     def test_low_visibility_is_not_assessed(self):
