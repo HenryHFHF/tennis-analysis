@@ -4241,7 +4241,12 @@ elif bereich == "🎥 Videoanalyse":
                     kennzahl3.metric("Landmark-Sichtbarkeit", f"{analyse_ergebnis['sichtbarkeit']:.0f} %")
 
                     st.subheader("🎾 Dein Video mit Bewegungsgerüst")
-                    st.video(analyse_ergebnis["video"], format="video/mp4")
+                    if st.button(
+                        "▶ Analysevideo ansehen",
+                        key="courtpro_ai_video_dialog_open",
+                        use_container_width=True
+                    ):
+                        courtpro_video_dialog(analyse_ergebnis["video"])
                     st.caption(
                         "Das Skelett-Overlay zeigt erkannte Körperpunkte. Die Erkennungsquote "
                         "ist keine Techniknote. Je nach Kamerawinkel, Beleuchtung und "
@@ -4254,11 +4259,12 @@ elif bereich == "🎥 Videoanalyse":
                             "sichtbarem Spieler. Auch andere Kameraperspektiven können "
                             "funktionieren, liefern aber nicht immer gleich viele Messpunkte."
                         )
-                except ImportError:
+                except ImportError as e:
                     st.error(
-                        "Die CourtPro-AI-Bibliotheken sind noch nicht verfügbar. "
-                        "Bitte prüfe die Installation in requirements.txt und starte die App neu."
+                        "CourtPro AI konnte eine benötigte Bibliothek nicht laden. "
+                        "Die genaue Fehlermeldung steht direkt darunter:"
                     )
+                    st.code(f"{type(e).__name__}: {e}")
                 except Exception as e:
                     st.error(f"Die Videoanalyse konnte nicht abgeschlossen werden: {e}")
                 finally:
@@ -4266,6 +4272,12 @@ elif bereich == "🎥 Videoanalyse":
 
     st.divider()
     st.subheader("📁 Meine Videos")
+
+    @st.dialog("🎥 Video ansehen", width="large")
+    def courtpro_video_dialog(video_quelle):
+        st.video(video_quelle, format="video/mp4")
+        if st.button("Schließen", key="courtpro_video_dialog_close"):
+            st.rerun()
 
     try:
         video_liste = video_client.storage.from_(video_bucket).list(video_user_id)
@@ -4293,7 +4305,12 @@ elif bereich == "🎥 Videoanalyse":
                             or video_url_antwort.get("signedUrl")
                         )
                         if video_signed_url:
-                            st.video(video_signed_url)
+                            if st.button(
+                                f"▶ {video_name}",
+                                key=f"courtpro_video_open_{video_name}",
+                                use_container_width=True
+                            ):
+                                courtpro_video_dialog(video_signed_url)
                         else:
                             st.warning("Für dieses Video konnte kein sicherer Link erstellt werden.")
                     except Exception as e:
