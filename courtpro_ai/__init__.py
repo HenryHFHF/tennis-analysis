@@ -8,6 +8,7 @@ from .serve_analysis import (
 from .serve_rules import ServeCriterion, evaluate_serve_observations
 from .pose_adapter import observations_from_pose_landmarks
 from .video_pose_runner import VideoFrameAnalysis, analyze_video_file
+from .serve_comparison import compare_serve_observations
 from .serve_phase_detector import (
     ServePhaseFrame,
     ServePhaseLabel,
@@ -26,4 +27,5 @@ __all__ = [
     "ServePhaseFrame",
     "ServePhaseLabel",
     "classify_serve_phases",
+    "compare_serve_observations",
 ]
