@@ -1,26 +1,38 @@
 # CourtPro AI – Entwicklungsgrundlage
 
-CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren Modellen entwickelt. Diese erste Grundlage ist bewusst von app.py getrennt und verändert die laufende Streamlit-App nicht.
+CourtPro AI wird als Kombination aus eigener Tennislogik und frei verfügbaren Modellen entwickelt. Die Entwicklung bleibt zunächst auf diesem Branch und verändert weder `main` noch die laufende Streamlit-App.
 
 ## Aktueller Stand
 
-- `courtpro_ai/knowledge_base.py`: erste redaktionelle Wissensstruktur für fünf Phasen des Aufschlags.
-- `courtpro_ai/serve_analysis.py`: Datenstruktur für spätere Messwerte, geometrische 2D-Winkelberechnung und vorsichtige, regelbasierte Ausgabe.
-- Noch keine Videoverarbeitung, kein KI-Modell und keine automatische Technikbewertung.
-- Keine neuen Abhängigkeiten und keine kostenpflichtigen API-Aufrufe.
+- `courtpro_ai/knowledge_base.py`: erste Wissensstruktur für fünf Phasen des Aufschlags.
+- `courtpro_ai/serve_analysis.py`: Datenstruktur für Messwerte, 2D-Winkelberechnung und vorsichtige Beobachtungsausgabe.
+- `courtpro_ai/serve_rules.py`: kriteriumsbasierte Hinweise mit Konfidenzprüfung. Es gibt absichtlich keine erfundenen Idealwerte oder pauschale Techniknote.
+- `courtpro_ai/pose_adapter.py`: wandelt die üblichen 33 Pose-Landmarks in vorsichtige linke/rechte 2D-Ellbogenwinkel um.
+- `courtpro_ai/video_pose_runner.py`: optionale lokale Videoverarbeitung mit MediaPipe Pose Landmarker und OpenCV; begrenzt die Zahl der verarbeiteten Frames.
+- `tests/`: Tests für Kriterienlogik, Pose-Adapter und Frame-Auswahl.
+
+## Noch nicht fertig
+
+- Die Streamlit-Oberfläche zum Hochladen eines Videos ist noch nicht eingebaut.
+- MediaPipe, OpenCV und die passende lokale `.task`-Modelldatei müssen für einen echten Video-Test noch eingerichtet werden.
+- Es gibt noch keine automatische Erkennung der Aufschlagphasen.
+- Die Messung betrachtet aktuell nur 2D-Ellbogenwinkel. Sie ist keine vollständige biomechanische Analyse und kein Beweis für einen Technikfehler.
+- Es wurde noch nichts in den Hauptbranch übernommen.
 
 ## Geplante nächste Schritte
 
-1. Modul lokal mit Beispieldaten testen.
-2. Geeignete Open-Source-Pose-Erkennung samt Lizenz und Hardwarebedarf prüfen.
-3. Pose-Ergebnisse in klar definierte Messwerte umwandeln.
-4. Tennis-Fachregeln mit nachvollziehbaren Quellen und Grenzen ergänzen.
-5. Erst nach Tests kontrolliert in CourtPro integrieren.
+1. MediaPipe-Modell und optionale Laufzeitabhängigkeiten kontrolliert einrichten.
+2. Einen kurzen Testclip lokal verarbeiten und Erkennung/Qualität prüfen.
+3. Aufschlagphasen zeitlich erkennen und Messwerte zuordnen.
+4. Fachlich geprüfte Tennis-Hinweise ergänzen.
+5. Video-Markierungen und Erklärungen entwickeln.
+6. Erst nach Tests kontrolliert in CourtPro integrieren.
 
-## Sicherheits- und Qualitätsprinzipien
+## Kosten, Datenschutz und Qualität
 
-- Videoanalyse ist eine Hilfestellung, keine medizinische oder trainerliche Diagnose.
-- Ein einzelnes 2D-Video kann räumliche Bewegungen und Gelenkstellungen falsch darstellen.
-- Unsichere Messwerte werden als unsicher gekennzeichnet.
-- Keine personenbezogenen Videos an externe Dienste senden, ohne dass Datenschutz, Einwilligung und Speicherort geklärt sind.
-- Keine kostenpflichtigen Dienste ohne ausdrückliche Entscheidung.
+- Es sind keine kostenpflichtigen KI-API-Aufrufe eingebaut.
+- Videoverarbeitung benötigt Rechenleistung; kostenloser Code bedeutet nicht automatisch kostenloses Hosting.
+- Der Video-Runner verarbeitet einen lokalen Dateipfad und sendet Videos nicht selbst an einen externen Dienst.
+- Vor einer App-Integration müssen Speicherort, Zugriff, Löschung und Einwilligung für Spielervideos geklärt werden.
+- Ein einzelnes 2D-Video kann räumliche Bewegungen und Winkel verfälschen. Kameraperspektive und Bildqualität werden deshalb ausdrücklich berücksichtigt.
+- CourtPro AI gibt Hilfestellungen, keine medizinische Diagnose oder Garantie für die richtige Technik.
