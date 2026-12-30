@@ -4210,15 +4210,16 @@ elif bereich == "🎥 Videoanalyse":
                         st.error(f"Upload fehlgeschlagen: {e}")
 
             with analyse_col:
-                st.button(
-                    "🤖 CourtPro AI – vorübergehend pausiert",
+                analyse_starten = st.button(
+                    "🤖 CourtPro AI – Video analysieren",
                     key="courtpro_ai_serve_analyse",
-                    use_container_width=True,
-                    disabled=True
+                    use_container_width=True
                 )
-                st.caption("Wir richten die kostenlose KI gerade passend zur Streamlit-Python-Version ein. Deine Videos bleiben weiterhin verfügbar.")
+                st.caption(
+                    "Die erste Testversion erkennt Körperpunkte und zeichnet ein "
+                    "Bewegungsgerüst ins Video. Analysiert werden maximal 30 Sekunden."
+                )
 
-            analyse_starten = False
             if analyse_starten:
                 st.info(
                     "CourtPro AI untersucht zunächst die Körperbewegung und zeichnet "
