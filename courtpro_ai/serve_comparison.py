@@ -75,3 +75,19 @@ def compare_serve_observations(
             "Der Vergleich bewertet keine Person und vergibt keine Techniknote."
         ),
     }
+
+
+
+def compare_serve_videos(player_frames, reference_frames) -> Dict[str, object]:
+    """Vergleicht direkt zwei Ergebnislisten aus analyze_video_file()."""
+    player_observations = [
+        observation
+        for frame in player_frames
+        for observation in frame.observations
+    ]
+    reference_observations = [
+        observation
+        for frame in reference_frames
+        for observation in frame.observations
+    ]
+    return compare_serve_observations(player_observations, reference_observations)
