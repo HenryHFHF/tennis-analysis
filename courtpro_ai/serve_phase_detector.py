@@ -35,7 +35,7 @@ class ServePhaseLabel:
 VALID_PHASES = {
     "vorbereitung",
     "ausholbewegung",
-    "beschleunigungsphase",
+    "schlagphase",
     "ausschwung",
     "nicht_beurteilbar",
 }
